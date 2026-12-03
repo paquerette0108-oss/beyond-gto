@@ -30,8 +30,13 @@ Pour quitter l'app sur Mac : **Réglages → Quitter Beyond GTO**.
 ## Premier lancement
 
 - L'app prépare la base GTO du bot en tâche de fond : 20 à 30 minutes la première fois.
-- Tes mains : onglet **Importer** → choisis ton dossier d'historiques.
+- Tes mains : **Importer des mains** → **Choisir le dossier de ma room**.
 - Le coach IA : **Réglages → Coach** → colle le code d'accès reçu avec ton abonnement → **Activer le coach**.
+
+## Deux affichages
+
+- **Simple** (par défaut) : toi face à la GTO, une jauge par stat, ce qu'il faut corriger en premier.
+- **Expert** : tous les tableaux, par sizing, avec les regs, les exploits chiffrés et les calculs. Bouton **Expert** en bas du menu, ou **Vue expert** en haut de chaque page.
 
 ## Mises à jour
 
@@ -43,4 +48,4 @@ Tes mains restent sur ton ordinateur. Seules tes questions au coach, avec les ch
 
 ---
 
-Version 0.5.5 · © Beyond GTO, tous droits réservés.
+Version 0.6.0 · © Beyond GTO, tous droits réservés.

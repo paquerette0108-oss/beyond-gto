@@ -6,7 +6,7 @@
   // ---------------------------------------------------------------- i18n
   const I18N = {
     fr: {
-      "nav.home": "Accueil", "nav.sessions": "Sessions",
+      "nav.home": "Accueil", "nav.sessions": "Sessions", "nav.jeu": "Mon jeu", "nav.joueurs": "Adversaires", "nav.exploits": "Mes exploits", "nav.bb_def": "Défense BB",
       "nav.graph": "Résultats", "nav.import": "Importer des mains", "nav.settings": "Réglages",
       "side.site": "Site", "side.variant": "Variante", "all.m": "Tous", "all.f": "Toutes", "hands": "mains", "hands_in_db": "mains en base",
       "pop.pool": "Tout le pool", "pop.reg": "Regs", "pop.fish": "Fish", "pop.other": "Autres", "pop.unknown": "Peu vus", "pop.excluded": "Exclus", "pop.selection": "Sélection", "pop.hero": "Toi", "pop.gto": "GTO",
@@ -19,7 +19,7 @@
       "chat.placeholder": "Pose une question sur ton jeu…", "chat.send": "Envoyer",
           },
     en: {
-      "nav.home": "Home", "nav.sessions": "Sessions",
+      "nav.home": "Home", "nav.sessions": "Sessions", "nav.jeu": "My game", "nav.joueurs": "Opponents", "nav.exploits": "My exploits", "nav.bb_def": "BB defence",
       "nav.graph": "Results", "nav.import": "Import hands", "nav.settings": "Settings",
       "side.site": "Site", "side.variant": "Variant", "all.m": "All", "all.f": "All", "hands": "hands", "hands_in_db": "hands in database",
       "pop.pool": "Whole pool", "pop.reg": "Regs", "pop.fish": "Fish", "pop.other": "Others", "pop.unknown": "Rarely seen", "pop.excluded": "Excluded", "pop.selection": "Selection", "pop.hero": "You", "pop.gto": "GTO",
@@ -33,7 +33,10 @@
           },
   };
   // me = le joueur lu dans ta colonne (« à ta place ») ; opp = l'adversaire que tu exploites (tu restes toi, il est en face)
-  const state = { site: "all", variant: "all", overview: null, screen: "home", lang: "fr", theme: "dark", pop: "reg", tz: -new Date().getTimezoneOffset(), me: "hero", meLabel: "", opp: null, oppLabel: "", pickMode: "place" };
+  const state = { site: "all", variant: "all", overview: null, screen: "home", lang: "fr", theme: "dark", pop: "reg", tz: -new Date().getTimezoneOffset(), me: "hero", meLabel: "", opp: null, oppLabel: "", pickMode: "place", mode: "simple", detail: {} };
+  // v0.6 : deux affichages. « Simple » (par défaut) : pages épurées, toi vs GTO, peu de texte ; « Expert » : tout le détail
+  // (tableaux par sizing, regs, exploits chiffrés, calculs). En simple, chaque page garde un bouton vers son détail.
+  try { if (localStorage.getItem("mode") === "expert") state.mode = "expert"; } catch (e) { /* stockage indisponible */ }
   // noms d'un joueur choisi (alias, groupe, ★, pseudo, fish, regs) : « Rysed » plutôt que « Rysed (2 pseudos) » dans une phrase
   const pPlural = (k) => /^(group:|saved$|fish$|reg$)/.test(k || "");
   const pShort = (k, lbl) => (k === "fish" ? LL("les fish", "the fish") : k === "reg" ? LL("les regs", "the regs") : k === "saved" ? LL("tes ★", "your ★") : (lbl || k || "").replace(/ \(\d+ pseudos\)$/, ""));
@@ -90,7 +93,7 @@
   const popName = (p) => t("pop." + p) || p;
   const vLabel = (v) => t("verdict." + (v || "aucun"));
 
-  const APP_VERSION = "0.5.5";
+  const APP_VERSION = "0.6.0";
   // v0.4.37 : six fonds, du plus sombre au plus clair ; Sombre par défaut (les anciennes valeurs « dark », « light », « doux »… donnent Sombre)
   const FONDS = { "sombre-profond": ["Sombre profond", "Deep dark"], sombre: ["Sombre (par défaut)", "Dark (default)"], "sombre-doux": ["Sombre doux", "Soft dark"],
     "clair-tamise": ["Clair tamisé", "Dimmed light"], "clair-doux": ["Clair doux", "Soft light"], "clair-vif": ["Clair vif (blanc)", "Bright (white)"] };
@@ -129,7 +132,11 @@
   function segmented(options, current, onPick) {
     return el("div", { class: "seg" }, options.map((o) => el("button", { class: (o.value === current ? "on " : "") + (o.cls || ""), onclick: () => onPick(o.value) }, o.label)));
   }
-  function setTitle(ti, sub, right) { $("#screen-title").textContent = ti; $("#screen-sub").textContent = sub || ""; const r = $("#topbar-right"); r.innerHTML = ""; if (right) r.append(...[].concat(right)); }
+  function setTitle(ti, sub, right) {
+    $("#screen-title").textContent = ti; $("#screen-sub").textContent = sub || ""; const r = $("#topbar-right"); r.innerHTML = ""; if (right) r.append(...[].concat(right));
+    // v0.6 : page ouverte en détail depuis l'affichage simple → un bouton pour revenir à la page simple
+    if (state.mode !== "expert" && state.detail[state.screen] && hasSimple(state.screen)) r.prepend(el("button", { class: "btn ghost sm back-simple", onclick: () => setDetail(false) }, LL("← Vue simple", "← Simple view")));
+  }
   function content(...nodes) { const c = $("#content"); c.innerHTML = ""; c.append(...nodes.flat().filter(Boolean)); CH.hideTip(); return c; }
   function skeleton() { return el("div", { class: "stack" }, el("div", { class: "skeleton", style: "min-height:96px" }), el("div", { class: "skeleton", style: "min-height:260px" })); }
   function openModal(node) { $("#modal-body").innerHTML = ""; $("#modal-body").append(node); $("#modal .modal-box").classList.remove("wide"); $("#modal").classList.remove("hidden"); }
@@ -144,39 +151,64 @@
   // ---------------------------------------------------------------- navigation (anti-chevauchement)
   const SCREENS = { home, preflop: preflopScreen, exploits: (seq) => exploitsScreen(seq), sessions, graph, aliases: (seq) => aliasesScreen(seq), fish: (seq) => fishScreen(seq), import: importScreen, settings, admin };
   ["srp_ip", "bb_def", "srp_oop", "bvb", "p3b_oop", "p3b_ip"].forEach((id) => { SCREENS[id] = (seq) => spotScreen(seq, id); });
+  // v0.6 : deux pages d'entrée, dessinées par simple.js dans les deux affichages : « Mon jeu » (les spots) et « Adversaires »
+  SCREENS.jeu = (seq) => window.BGS.screens.jeu(seq);
+  SCREENS.joueurs = (seq) => window.BGS.screens.joueurs(seq);
   let renderSeq = 0;
+  // la page simple d'un écran, s'il en a une et qu'elle s'applique (un joueur choisi à ta place ou à exploiter se lit en expert)
+  const simpleFor = (name) => {
+    const S = window.BGS;
+    if (!S || state.mode === "expert" || state.detail[name] || !S.screens[name]) return null;
+    if (S.heroOnly[name] && (isMe() || isOpp())) return null;
+    return S.screens[name];
+  };
+  const hasSimple = (name) => !!(window.BGS && window.BGS.screens[name] && !window.BGS.both[name]);
+  function setMode(m) {
+    state.mode = m === "expert" ? "expert" : "simple"; state.detail = {};
+    try { localStorage.setItem("mode", state.mode); } catch (e) { /* stockage indisponible */ }
+    paintMode(); route();
+  }
+  function paintMode() {
+    document.documentElement.dataset.mode = state.mode;
+    document.querySelectorAll("#mode-sw button").forEach((b) => b.classList.toggle("on", b.dataset.mode === state.mode));
+  }
+  document.querySelectorAll("#mode-sw button").forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
+  // en simple : ouvrir le détail expert de la page affichée, puis en revenir
+  function setDetail(on) { state.detail[state.screen] = !!on; route(); }
   // menu : les groupes SRP et P3B se déplient d'un clic, et restent ouverts quand on est dans un de leurs onglets
-  const navOpen = {};
-  try { Object.assign(navOpen, JSON.parse(localStorage.getItem("navOpen") || "{}")); } catch (e) { /* stockage indisponible */ }
   function paintNav() {
     document.querySelectorAll("#nav a[data-screen]").forEach((a) => a.classList.toggle("on", a.dataset.screen === state.screen));
+    // v0.6 : un groupe (Mon jeu, Adversaires) s'ouvre quand on est dedans, et se referme quand on en sort
     document.querySelectorAll("#nav .nav-grp").forEach((g) => {
       const has = !!g.querySelector('a[data-screen="' + state.screen + '"]');
-      if (has) navOpen[g.dataset.grp] = true;
       g.classList.toggle("has-on", has);
-      g.classList.toggle("open", !!navOpen[g.dataset.grp]);
+      g.classList.toggle("open", has);
     });
+    paintMode();
   }
-  document.querySelectorAll("#nav .nav-grp-h").forEach((b) => {
-    b.onclick = () => {
-      const k = b.parentNode.dataset.grp;
-      navOpen[k] = !navOpen[k];
-      try { localStorage.setItem("navOpen", JSON.stringify(navOpen)); } catch (e) { /* stockage indisponible */ }
-      b.parentNode.classList.toggle("open", !!navOpen[k]);
-    };
-  });
   async function route() {
     let name = (location.hash || "#home").slice(1).split("?")[0];
     // anciens onglets : le coach est une bulle, le leak finding est l'accueil d'un joueur exploité, les ranges sont dans le Préflop
     if (name === "chat") { coachToggle(true); name = "home"; }
     if (name === "leakfinding") name = "home";
     if (name === "charts") name = "preflop";
+    const prev = state.screen;
     state.screen = SCREENS[name] ? name : "home";
+    // le détail expert ouvert sur une page se referme quand on la quitte ; un lien venu d'une page expert vers une case
+    // précise (state.focus) s'ouvre dans le détail du spot
+    if (prev !== state.screen) state.detail = {};
+    if (state.focus && state.mode !== "expert") {
+      // en simple, un lien vers une stat (post-it, main à revoir…) ouvre la page simple du spot et la fiche de la stat
+      if (!state.focus.kind && window.BGS && window.BGS.heroOnly[state.screen] && !(isMe() || isOpp())) { window.BGS.focus = state.focus; state.focus = null; }
+      else state.detail[state.screen] = true;
+    }
     const seq = ++renderSeq;
+    const fn = simpleFor(state.screen) || SCREENS[state.screen];
+    document.documentElement.dataset.view = fn === SCREENS[state.screen] && !(window.BGS && window.BGS.both[state.screen]) ? "expert" : "simple";
     paintNav();
     paintCoach();
     content(skeleton());
-    try { await SCREENS[state.screen](seq); } catch (e) { if (seq === renderSeq) content(el("div", { class: "card bad" }, "Erreur : " + e.message)); console.error(e); }
+    try { await fn(seq); } catch (e) { if (seq === renderSeq) content(el("div", { class: "card bad" }, "Erreur : " + e.message)); console.error(e); }
     if (seq === renderSeq) paintCoach();
   }
   const alive = (seq) => seq === renderSeq;   // la réponse concerne-t-elle encore l'écran affiché ?
@@ -189,7 +221,7 @@
   // Sessions et Résultats restent les tiens.
   function goScreen(go) {
     if (go) { if (location.hash === "#" + go) route(); else location.hash = "#" + go; }
-    else if (["home", "preflop", ...TAB_ORDER].indexOf(state.screen) >= 0) route();
+    else if (["home", "jeu", "preflop", ...TAB_ORDER].indexOf(state.screen) >= 0) route();
   }
   // « À ta place » : ses stats dans ta colonne (lui | regs | GTO)
   function setSubject(key, label, go) {
@@ -284,7 +316,9 @@
     const fv = $("#f-variant"), cv = fv.value;
     fv.innerHTML = ""; fv.append(el("option", { value: "all" }, t("all.f")));
     ov.variants.forEach((v) => fv.append(el("option", { value: v }, v)));
-    fv.value = ov.variants.includes(cv) ? cv : "all"; state.variant = fv.value;
+    fv.value = ov.variants.includes(cv) ? cv : "all";
+    if (state.mode !== "expert" && fv.value === "all" && ov.variants.length > 1 && ov.variants.includes("NLHE")) fv.value = "NLHE";   // v0.6 : filtres masqués en simple
+    state.variant = fv.value;
     paintSubjects();
     const ss = $("#side-summary"); ss.innerHTML = "";
     ss.append(el("div", { class: "dim", style: "font-size:10px" }, "v" + APP_VERSION), el("div", null, el("strong", null, fmtInt(ov.total_hands)), " " + t("hands_in_db")), ...ov.by_site.map((s) => el("div", { title: (en() ? "hands where you are seated: " : "mains où tu es à table : ") + fmtInt(s.hero_hands || 0) }, siteName(s.site) + " " + s.variant + " · " + fmtInt(s.n) + (s.hero_hands === 0 ? " ⚠" : ""))));
@@ -3850,6 +3884,7 @@
     document.querySelectorAll("#nav .nav-grp").forEach((gr) => {
       const tot = [...gr.querySelectorAll(".nav-sub .nav-badge")].reduce((a, x) => a + (Number(x.textContent) || 0), 0);
       const sm = gr.querySelector(".nav-sum");
+      if (!sm) return;
       sm.textContent = tot ? String(tot) : "";
       sm.classList.toggle("opp", isOpp());
     });
@@ -5187,10 +5222,12 @@
   const coachOnline = () => !!(state.overview && state.overview.chat && state.overview.chat.online);
   // où tu es dans l'app, en une ligne : « Défense BB · SRP : BB vs BTN* · HERO = Dczecj »
   function coachCtx() {
-    const names = Object.assign({ home: LL("Accueil", "Home"), preflop: "Préflop", exploits: LL("Mes exploits", "My exploits"), sessions: "Sessions", graph: LL("Résultats", "Results"), aliases: "Aliases", import: LL("Importer des mains", "Import"), settings: LL("Réglages", "Settings") }, SPOT_TABS);
+    const names = Object.assign({ home: LL("Accueil", "Home"), preflop: "Préflop", exploits: LL("Mes exploits", "My exploits"), sessions: "Sessions", graph: LL("Résultats", "Results"), aliases: "Aliases", import: LL("Importer des mains", "Import"), settings: LL("Réglages", "Settings"), jeu: LL("Mon jeu", "My game"), joueurs: LL("Adversaires", "Opponents"), fish: "Fish" }, SPOT_TABS);
     const parts = [names[state.screen] || state.screen];
     const h = document.querySelector("#content .spot-h");
     if (h && TAB_ORDER.indexOf(state.screen) >= 0) parts.push([...h.children].map((x) => x.textContent.trim()).join(" : "));
+    const sp = document.querySelector("#content .s-pillbtn.on");                    // v0.6 : page simple d'un spot, le matchup choisi
+    if (!h && sp && TAB_ORDER.indexOf(state.screen) >= 0) parts.push(tabPot(state.screen) + " : " + sp.textContent.trim());
     if (isMe()) parts.push("HERO = " + meShort()); else if (isOpp()) parts.push(LL("tu exploites ", "exploiting ") + oppShort());
     return parts.join(" · ");
   }
@@ -5432,7 +5469,12 @@
     const field = (label, input, help) => el("div", { class: "stack", style: "gap:4px" }, el("label", { class: "small muted" }, label), input, help ? el("div", { class: "dim tiny" }, help) : null);
     const updBox = el("div", { class: "stack", style: "gap:10px" }, el("div", { class: "dim small" }, "…"));
     const coachBox = el("div", { class: "stack", style: "gap:10px" }, el("div", { class: "dim small" }, "…"));
-    content(el("div", { class: "card stack", style: "max-width:560px" }, field(t("settings.lang"), lang), field(t("settings.theme"), theme), field(t("settings.hero"), names), el("div", { class: "row" }, el("button", { class: "btn primary", onclick: save }, t("settings.save")))),
+    // v0.6 : l'affichage (le même choix qu'au pied du menu)
+    const modeCard = el("div", { class: "card stack", style: "max-width:560px" }, el("h2", null, LL("Affichage", "Display")),
+      segmented([{ value: "simple", label: LL("Simple", "Simple") }, { value: "expert", label: LL("Expert", "Expert") }], state.mode, (v) => setMode(v)),
+      el("p", { class: "dim small", style: "margin:0" }, state.mode === "expert" ? LL("Expert : tous les tableaux, par sizing, avec les regs, les exploits chiffrés et les calculs.", "Expert: every table, by sizing, with regs, quantified exploits and computations.")
+        : LL("Simple : toi face à la GTO, une jauge par stat. Le détail reste à un clic (bouton « Vue expert » de chaque page).", "Simple: you against GTO, one gauge per stat. Details stay one click away.")));
+    content(modeCard, el("div", { class: "card stack", style: "max-width:560px" }, field(t("settings.lang"), lang), field(t("settings.theme"), theme), field(t("settings.hero"), names), el("div", { class: "row" }, el("button", { class: "btn primary", onclick: save }, t("settings.save")))),
       el("div", { class: "card stack", style: "max-width:560px" }, el("h2", null, "Coach", el("span", { class: "sub" }, LL("ton code d'accès au coach IA", "your AI coach access code"))), coachBox),
       el("div", { class: "card stack", style: "max-width:560px" }, el("h2", null, LL("Mises à jour", "Updates"), el("span", { class: "sub" }, LL("tes mains, tes réglages et la base du bot ne sont jamais touchés", "your hands, settings and bot base are never touched"))), updBox),
       quitCard());
@@ -5601,5 +5643,17 @@
 
   // ---------------------------------------------------------------- démarrage
   window.__app = { openReplayer };      // accès de test (console) : __app.openReplayer("id de main")
-  refreshOverview().then(route);
+  // v0.6 : la passerelle vers simple.js (les pages de l'affichage simple). Elles lisent les mêmes routes et réutilisent
+  // les mêmes jugements (niveaux de preuve, verdicts) que les pages expert : un seul calcul, deux présentations.
+  window.BG = { state, api, el, $, pct, num, sgn, fmtInt, fmtDate, localTime, localDT, siteName, t, LL, en, toast, setTitle, content, skeleton, openModal, segmented, pills,
+    alive, route, refreshOverview, setMode, setDetail, CH, TAB_ORDER, SPOT_TABS, SPOT_SUB, STREET_CAP, BLBL, potChip, tabPot, vsLabel, PLBL, spotTitle, statTitle, nodeName,
+    layoutTitle, spotLayout, heroBetName, keyOf, cap, capF, getGaps, getOppGaps, toneOf, gapPlan, gapText, goToGap, matchupGaps, collectDev, openResponse, pioOn, spotF, spotMemKey,
+    isMe, isOpp, setOpp, setSubject, clearPlayer, openPfRange, openWorkSession, durTxt, workState, workRowText, workCls, planText, oppDev, lfDev, readText, goOppCell,
+    openReplayer, dailyItem, exploitText, postIt, mSeat, matchupTree, sInt, starPos, STAR_NOTE, coachToggle, analyzeSubject, storyShort, genericNodeTitle, sg, nm,
+    screens: SCREENS, APP_VERSION };
+  if (window.BGS) window.BGS.init(window.BG);
+  refreshOverview().then(route).then(() => {
+    // v0.6 : une seule fois, dire où est passé le détail (les habitués de la v0.5 arrivent sur l'affichage simple)
+    try { if (!localStorage.getItem("vu06")) { localStorage.setItem("vu06", "1"); if (state.mode !== "expert") toast(LL("Nouvel affichage simple. Tout le détail : « Expert », en bas du menu.", "New simple display. Every detail: “Expert”, at the bottom of the menu."), 7000); } } catch (e) { /* stockage indisponible */ }
+  });
 })();

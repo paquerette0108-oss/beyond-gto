@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Beyond GTO</title>
-<script>/* v0.4.37 : fond posé avant l'affichage (dernier choix, sinon Sombre) */ try { var f = localStorage.getItem("fond") || ""; document.documentElement.dataset.fond = /^(sombre(-doux|-profond)?|clair-(doux|vif|tamise))$/.test(f) ? f : "sombre"; } catch (e) { document.documentElement.dataset.fond = "sombre"; }</script>
+<script>/* v0.4.37 : fond posé avant l'affichage (dernier choix, sinon Sombre) */ try { document.documentElement.dataset.mode = localStorage.getItem("mode") === "expert" ? "expert" : "simple"; } catch (e) { document.documentElement.dataset.mode = "simple"; } try { var f = localStorage.getItem("fond") || ""; document.documentElement.dataset.fond = /^(sombre(-doux|-profond)?|clair-(doux|vif|tamise))$/.test(f) ? f : "sombre"; } catch (e) { document.documentElement.dataset.fond = "sombre"; }</script>
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/simple.css">
 </head>
 <body>
 <div id="app">
@@ -13,33 +14,34 @@
     <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5C9.2 6.3 4.5 8.7 4.5 13a4 4 0 0 0 6.6 3.1L10 20.5h4l-1.1-4.4A4 4 0 0 0 19.5 13c0-4.3-4.7-6.7-7.5-10.5z"/></svg></span><span class="brand-name">Beyond GTO</span></div>
     <nav id="nav">
       <a href="#home" data-screen="home"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></span><span data-t="nav.home">Accueil</span></a>
-      <a href="#preflop" data-screen="preflop"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></span><span>Préflop</span></a>
-      <div class="nav-grp" data-grp="srp">
-        <button class="nav-grp-h" type="button"><span class="ico pt srp"><i class="dot"></i></span><span>SRP</span><span class="nav-sum"></span><span class="caret">▸</span></button>
+      <div class="nav-grp" data-grp="jeu">
+        <a class="nav-grp-h" href="#jeu" data-screen="jeu"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></span><span data-t="nav.jeu">Mon jeu</span><span class="nav-sum"></span></a>
         <div class="nav-sub">
-          <a href="#srp_ip" data-screen="srp_ip"><span>SRP IP</span></a>
-          <a href="#bb_def" data-screen="bb_def"><span>Défense BB</span></a>
-          <a href="#srp_oop" data-screen="srp_oop"><span>SRP OOP</span></a>
-          <a href="#bvb" data-screen="bvb"><span>BvB</span></a>
+          <a href="#preflop" data-screen="preflop"><span>Préflop</span></a>
+          <a href="#srp_ip" data-screen="srp_ip"><i class="pdot srp"></i><span>SRP IP</span></a>
+          <a href="#bb_def" data-screen="bb_def"><i class="pdot srp"></i><span data-t="nav.bb_def">Défense BB</span></a>
+          <a href="#srp_oop" data-screen="srp_oop"><i class="pdot srp"></i><span>SRP OOP</span></a>
+          <a href="#bvb" data-screen="bvb"><i class="pdot srp"></i><span>BvB</span></a>
+          <a href="#p3b_oop" data-screen="p3b_oop"><i class="pdot p3b"></i><span>P3B OOP</span></a>
+          <a href="#p3b_ip" data-screen="p3b_ip"><i class="pdot p3b"></i><span>P3B IP</span></a>
         </div>
       </div>
-      <div class="nav-grp" data-grp="p3b">
-        <button class="nav-grp-h" type="button"><span class="ico pt p3b"><i class="dot"></i></span><span>P3B</span><span class="nav-sum"></span><span class="caret">▸</span></button>
-        <div class="nav-sub">
-          <a href="#p3b_oop" data-screen="p3b_oop"><span>P3B OOP</span></a>
-          <a href="#p3b_ip" data-screen="p3b_ip"><span>P3B IP</span></a>
+      <div class="nav-grp" data-grp="joueurs">
+        <a class="nav-grp-h" href="#joueurs" data-screen="joueurs"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg></span><span data-t="nav.joueurs">Adversaires</span></a>
+        <div class="nav-sub nav-x">
+          <a href="#fish" data-screen="fish"><span>Fish</span></a>
+          <a href="#aliases" data-screen="aliases"><span>Aliases</span></a>
         </div>
       </div>
-      <a href="#fish" data-screen="fish"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c3-4.5 7-6 10.5-6 3 0 5.5 2 7.5 6-2 4-4.5 6-7.5 6C10 18 6 16.500 3 12zM3 12l-1.500-3.500M3 12l-1.500 3.500M16 10.500h.01"/></svg></span><span>Fish</span></a>
-      <a href="#exploits" data-screen="exploits"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></span><span>Mes exploits</span></a>
+      <a href="#exploits" data-screen="exploits"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></span><span data-t="nav.exploits">Mes exploits</span></a>
       <a href="#sessions" data-screen="sessions"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span><span data-t="nav.sessions">Sessions</span></a>
       <a href="#graph" data-screen="graph"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20h17M6 16l4-5 3.5 3 5-7"/></svg></span><span data-t="nav.graph">Résultats</span></a>
-      <a href="#aliases" data-screen="aliases"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg></span><span>Aliases</span></a>
       <div class="nav-sep"></div>
       <a href="#import" data-screen="import"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span><span data-t="nav.import">Importer des mains</span></a>
       <a href="#settings" data-screen="settings"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></span><span data-t="nav.settings">Réglages</span></a>
     </nav>
     <div class="side-foot">
+      <div class="mode-sw" id="mode-sw" role="group" aria-label="Affichage"><button type="button" data-mode="simple">Simple</button><button type="button" data-mode="expert">Expert</button></div>
       <label><span data-t="side.site">Site</span> <select id="f-site"><option value="all">Tous</option></select></label>
       <label><span data-t="side.variant">Variante</span> <select id="f-variant"><option value="all">Toutes</option></select></label>
       <div id="side-summary" class="muted small"></div>
@@ -54,6 +56,7 @@
 <div id="toast" class="hidden"></div>
 <div id="coach"></div>
 <script src="/charts.js"></script>
+<script src="/simple.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

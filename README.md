@@ -58,4 +58,4 @@ Tes mains restent sur ton ordinateur. Seules tes questions au coach, avec les ch
 
 ---
 
-Version 0.7.1 · © Exploit Tracker, tous droits réservés.
+Version 0.7.2 · © Exploit Tracker, tous droits réservés.

@@ -18,7 +18,7 @@ Tu avais **Beyond GTO** ? C'est la même app sous son nouveau nom : installe Exp
 1. Ouvre le fichier téléchargé.
 2. Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires**, puis **Exécuter quand même**. L'app n'est pas encore signée, d'où cet avertissement.
 3. Suis l'installeur. L'icône Exploit Tracker est ensuite dans le menu Démarrer (et sur le Bureau si tu l'as cochée).
-4. L'app s'ouvre dans ton navigateur. La fenêtre noire doit rester ouverte pendant que tu l'utilises.
+4. L'app s'ouvre dans ton navigateur. Elle tourne en arrière-plan, sans fenêtre : pour l'arrêter, **Réglages → Quitter Exploit Tracker**.
 
 ## Installer sur Mac
 
@@ -27,7 +27,7 @@ Tu avais **Beyond GTO** ? C'est la même app sous son nouveau nom : installe Exp
 3. Ouvre **Réglages Système → Confidentialité et sécurité**, descends jusqu'à **Sécurité** et clique sur **Ouvrir quand même** (le bouton reste environ une heure), puis confirme avec ton mot de passe.
 4. L'app s'ouvre dans ton navigateur. Les fois suivantes, un double-clic suffit.
 
-Pour quitter l'app sur Mac : **Réglages → Quitter Exploit Tracker**.
+Pour quitter l'app : **Réglages → Quitter Exploit Tracker**.
 
 ## Premier lancement
 
@@ -58,4 +58,4 @@ Tes mains restent sur ton ordinateur. Seules tes questions au coach, avec les ch
 
 ---
 
-Version 0.7.6 · © Exploit Tracker, tous droits réservés.
+Version 0.7.7 · © Exploit Tracker, tous droits réservés.
